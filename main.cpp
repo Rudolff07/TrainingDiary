@@ -1,3 +1,4 @@
+#include "chart.h"
 #include "plan.h"
 #include <QTabWidget>
 #include "interval.h"
@@ -32,6 +33,7 @@ public:
     QFormLayout *fields = new QFormLayout;
     QTabWidget *tabs = new QTabWidget;
     Plan *plan = new Plan(tabs);
+    Chart *chart = new Chart(tabs);
     Interval *interval = new Interval(this);
     QVBoxLayout *root = new QVBoxLayout(this);
     QVBoxLayout *left = new QVBoxLayout;
@@ -82,6 +84,9 @@ public:
         journal->setLayout(columns);
         tabs->addTab(journal,"Журнал");
         tabs->addTab(plan,"План тренировки");
+        chart->setMinimumSize(420,285);
+        tabs->addTab(chart,"Диаграмма");
+        connect(&diary,&Diary::workoutListed,chart,&Chart::addRow);
         root->addWidget(tabs,1);
         connect(plan->use,&QPushButton::clicked,this,[this] {
             name->setText(plan->view->currentIndex().data().toString());
@@ -126,6 +131,7 @@ public:
         root->addWidget(controls);
         connect(tabs,&QTabWidget::currentChanged,this,[this,controls](int i) {
             controls->setVisible(i==0);
+            if (i==2) { status->setText("Нажмите на строку, чтобы выделить тренировку"); return; }
             status->setText(i ? "План хранится до выхода. Выберите упражнение для переноса в журнал." : total);
         });
         root->addWidget(status);
@@ -146,6 +152,7 @@ public:
         });
         connect(&diary,&Diary::changed,this,[this](int count, qint64 duration) {
             log->clear();
+            chart->resetRows();
             diary.list();
             total = QString("Тренировок: %1   ·   %2 мин").arg(count).arg(duration);
             if (summary) summary->setText(total);

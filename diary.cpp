@@ -15,6 +15,7 @@ void Diary::list()
 {
     for (const Workout &w : entries) {
         const QString row = w.name + " — " + QString::number(w.minutes) + " мин";
+        emit workoutListed(w.name,w.minutes);
         emit rowReady(row);
         emit message(row);
     }

@@ -15,6 +15,7 @@ public slots:
     void undo();
 
 signals:
+    void workoutListed(const QString &name, int minutes);
     void rowReady(const QString &row);
     void message(const QString &text);
     void errorOccurred(const QString &text);

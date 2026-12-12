@@ -6,3 +6,4 @@ SOURCES += main.cpp console.cpp diary.cpp
 HEADERS += diary.h
 HEADERS += interval.h
 HEADERS += plan.h
+HEADERS += chart.h
