@@ -1,5 +1,8 @@
 #include "interval.h"
 #include "diary.h"
+#include <QFormLayout>
+#include <QResizeEvent>
+#include <QDebug>
 #include <QApplication>
 #include <QBoxLayout>
 #include <QLabel>
@@ -23,6 +26,8 @@ class Window : public QWidget
 {
 public:
     Diary diary;
+    QPushButton *compact = new QPushButton("Компактный режим");
+    QFormLayout *fields = new QFormLayout;
     Interval *interval = new Interval(this);
     QVBoxLayout *root = new QVBoxLayout(this);
     QVBoxLayout *left = new QVBoxLayout;
@@ -57,7 +62,13 @@ public:
         root->setSpacing(13);
         auto heading = title("Дневник тренировок");
         heading->setStyleSheet("font-size:26px;font-weight:bold");
-        root->addWidget(heading);
+        auto header = new QHBoxLayout;
+        header->addWidget(heading);
+        header->addStretch();
+        compact->setCheckable(true);
+        compact->setSizePolicy(QSizePolicy::Fixed,QSizePolicy::Fixed);
+        header->addWidget(compact);
+        root->addLayout(header);
         root->addWidget(interval);
         auto columns = new QHBoxLayout;
         columns->setSpacing(22);
@@ -70,8 +81,24 @@ public:
         minutes->setSuffix(" мин");
         minutes->setValue(30);
         add->setObjectName("primary");
-        left->addWidget(name);
-        left->addWidget(minutes);
+        fields->setContentsMargins(0,0,0,0);
+        fields->setFieldGrowthPolicy(QFormLayout::ExpandingFieldsGrow);
+        fields->setRowWrapPolicy(QFormLayout::WrapLongRows);
+        name->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Fixed);
+        minutes->setSizePolicy(QSizePolicy::Fixed,QSizePolicy::Fixed);
+        log->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Expanding);
+        fields->addRow("Занятие",name);
+        fields->addRow("Время",minutes);
+        left->addLayout(fields);
+        connect(compact,&QPushButton::toggled,this,[this,columns](bool small) {
+            int m = small ? 8 : 22;
+            root->setContentsMargins(m,m,m,m);
+            root->setSpacing(small ? 4 : 13);
+            fields->setSpacing(small ? 4 : 10);
+            columns->setSpacing(m);
+            compact->setText(small ? "Обычный режим" : "Компактный режим");
+            qDebug() << "[MARGIN]" << m;
+        });
         left->addWidget(add);
         left->addWidget(undo);
         left->addStretch();
@@ -128,6 +155,13 @@ public:
             toggle->setText("Вернуть панель");
             moveCard->setEnabled(false);
         });
+    }
+
+protected:
+    void resizeEvent(QResizeEvent *event) override
+    {
+        QWidget::resizeEvent(event);
+        qDebug() << "[RESIZE]" << size() << name->size() << minutes->size();
     }
 
 private:
