@@ -1,49 +1,157 @@
 #include "diary.h"
-#include <QCoreApplication>
-#include <QTextStream>
-#include <QStringList>
+#include <QApplication>
+#include <QBoxLayout>
+#include <QLabel>
+#include <QLineEdit>
+#include <QPointer>
+#include <QPushButton>
+#include <QSpinBox>
+#include <QListWidget>
+#include <QFrame>
+
+int runConsole(int argc, char **argv);
+
+static QLabel *title(const QString &text)
+{
+    auto label = new QLabel(text);
+    label->setStyleSheet("font-size:18px; font-weight:bold; color:#173451");
+    return label;
+}
+
+class Window : public QWidget
+{
+public:
+    Diary diary;
+    QVBoxLayout *root = new QVBoxLayout(this);
+    QVBoxLayout *left = new QVBoxLayout;
+    QVBoxLayout *right = new QVBoxLayout;
+    QLineEdit *name = new QLineEdit;
+    QSpinBox *minutes = new QSpinBox;
+    QListWidget *log = new QListWidget;
+    QLabel *status = new QLabel("Добавьте первую тренировку");
+    QPushButton *add = new QPushButton("Записать");
+    QPushButton *undo = new QPushButton("Отменить запись");
+    QPushButton *moveCard = new QPushButton("Перенести итог");
+    QPushButton *toggle = new QPushButton("Убрать панель");
+    QPointer<QFrame> panel;
+    QPointer<QLabel> summary;
+    QString total = "Тренировок: 0   ·   0 мин";
+
+    Window()
+    {
+        setWindowTitle("Дневник тренировок");
+        resize(820, 520);
+        setStyleSheet(R"(
+            QWidget {font: 15px "DejaVu Sans"; background:#eff4fa;color:#193348;}
+            QLineEdit,QSpinBox,QListWidget,QListView {background:white;border:1px solid #c5d4df;border-radius:6px;padding:8px;}
+            QAbstractItemView::item {padding:7px;}
+            QAbstractItemView::item:selected {background:#d1ede9;color:#12383a;}
+            QPushButton {border:none;background:#dce7f1;border-radius:6px;padding:10px;}
+            QPushButton:hover {background:#c9dbe9;}
+            QPushButton:disabled {color:#738491;}
+            QPushButton#primary {background:#087567;color:white;}
+        )");
+        root->setContentsMargins(22,18,22,18);
+        root->setSpacing(13);
+        auto heading = title("Дневник тренировок");
+        heading->setStyleSheet("font-size:26px;font-weight:bold");
+        root->addWidget(heading);
+        auto columns = new QHBoxLayout;
+        columns->setSpacing(22);
+        columns->addLayout(left, 4);
+        columns->addLayout(right, 5);
+        root->addLayout(columns,1);
+        left->addWidget(title("Новая запись"));
+        name->setPlaceholderText("Название тренировки");
+        minutes->setRange(1,1440);
+        minutes->setSuffix(" мин");
+        minutes->setValue(30);
+        add->setObjectName("primary");
+        left->addWidget(name);
+        left->addWidget(minutes);
+        left->addWidget(add);
+        left->addWidget(undo);
+        left->addStretch();
+        right->addWidget(title("Журнал сеанса"));
+        right->addWidget(log,1);
+        auto actions = new QHBoxLayout;
+        actions->addWidget(moveCard);
+        actions->addWidget(toggle);
+        root->addLayout(actions);
+        root->addWidget(status);
+        makePanel();
+        connect(add,&QPushButton::clicked,this,[this] {
+            if (name->text().trimmed().isEmpty()) {
+                status->setText("Введите название тренировки");
+                return;
+            }
+            diary.add(name->text(), minutes->value());
+            name->clear();
+        });
+        connect(name,&QLineEdit::returnPressed,add,&QPushButton::click);
+        connect(undo,&QPushButton::clicked,&diary,&Diary::undo);
+        connect(&diary,&Diary::errorOccurred,status,&QLabel::setText);
+        connect(&diary,&Diary::rowReady,this,[this](const QString &row) {
+            log->addItem(row);
+        });
+        connect(&diary,&Diary::changed,this,[this](int count, qint64 duration) {
+            log->clear();
+            diary.list();
+            total = QString("Тренировок: %1   ·   %2 мин").arg(count).arg(duration);
+            if (summary) summary->setText(total);
+            status->setText("Журнал обновлён. Данные хранятся до выхода.");
+        });
+
+        // Перенос меняет владельца. После setParent виджет нужно показать.
+        connect(moveCard,&QPushButton::clicked,this,[this] {
+            if (!summary || !panel) return;
+            bool outside = summary->parentWidget() == panel;
+            summary->setParent(outside ? static_cast<QWidget*>(this) : panel.data());
+            if (outside) right->addWidget(summary);
+            else panel->layout()->addWidget(summary);
+            summary->show();
+            status->setText(outside ? "Итог перенесён в журнал" : "Итог возвращён на панель");
+        });
+        connect(toggle,&QPushButton::clicked,this,[this] {
+            if (!panel) {
+                makePanel();
+                status->setText("Панель восстановлена");
+                return;
+            }
+            delete panel.data();
+            // При удалении родителя QPointer обнулится только у его детей.
+            status->setText(summary ? "Панель удалена. Итог остался в журнале."
+                                    : "Панель и её дочерний виджет удалены.");
+            toggle->setText("Вернуть панель");
+            moveCard->setEnabled(false);
+        });
+    }
+
+private:
+    void makePanel()
+    {
+        panel = new QFrame(this);
+        auto layout = new QVBoxLayout(panel);
+        layout->setContentsMargins(0,0,0,0);
+        layout->addWidget(title("Сводка"));
+        if (!summary) {
+            summary = new QLabel(total,panel);
+            summary->setStyleSheet("background:#ccefe6;color:#10584a;font-weight:bold;padding:14px;border-radius:7px");
+        }
+        layout->addWidget(summary);
+        summary->show();
+        left->insertWidget(left->count()-1,panel);
+        toggle->setText("Убрать панель");
+        moveCard->setEnabled(true);
+    }
+};
 
 int main(int argc, char **argv)
 {
-    QCoreApplication app(argc, argv);
-    QTextStream in(stdin), out(stdout);
-    Diary diary;
-    QObject::connect(&diary, &Diary::message, [&out](const QString &text) {
-        out << text << Qt::endl;
-    });
-    QObject::connect(&diary, &Diary::errorOccurred, [&out](const QString &text) {
-        out << "Ошибка: " << text << Qt::endl;
-    });
-    QObject::connect(&diary, &Diary::changed, [&out](int count, qint64 minutes) {
-        out << "Тренировок: " << count << ", всего: " << minutes << " мин" << Qt::endl;
-    });
-
-    const QString help = "add <минуты> <название> | list | undo | help | quit";
-    out << "Дневник тренировок (данные хранятся до выхода)\n" << help << Qt::endl;
-    QString line;
-    while (true) {
-        out << "> " << Qt::flush;
-        if (!in.readLineInto(&line))
-            break;
-        const QStringList words = line.simplified().split(' ');
-        const QString cmd = words.first().toLower();
-        if (cmd.isEmpty())
-            continue;
-        if (cmd == "add") {
-            // При ошибке преобразования toInt возвращает 0, который отвергает add.
-            diary.add(words.mid(2).join(' '), words.value(1).toInt());
-        } else if (words.size() != 1) {
-            out << "Ошибка: лишние аргументы." << Qt::endl;
-        } else if (cmd == "list") {
-            diary.list();
-        } else if (cmd == "undo") {
-            diary.undo();
-        } else if (cmd == "help") {
-            out << help << Qt::endl;
-        } else if (cmd == "quit") {
-            break;
-        } else {
-            out << "Неизвестная команда. Введите help." << Qt::endl;
-        }
-    }
+    if (argc > 1 && QString::fromLocal8Bit(argv[1]) == "--console")
+        return runConsole(argc,argv);
+    QApplication app(argc,argv);
+    Window window;
+    window.show();
+    return app.exec();
 }

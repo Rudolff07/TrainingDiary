@@ -13,8 +13,11 @@ void Diary::add(const QString &name, int minutes)
 
 void Diary::list()
 {
-    for (const Workout &w : entries)
-        emit message(w.name + " — " + QString::number(w.minutes) + " мин");
+    for (const Workout &w : entries) {
+        const QString row = w.name + " — " + QString::number(w.minutes) + " мин";
+        emit rowReady(row);
+        emit message(row);
+    }
     emit message(QString("Всего: %1 мин").arg(total));
 }
 

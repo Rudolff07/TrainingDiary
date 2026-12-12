@@ -1,7 +1,6 @@
-QT = core
+QT += widgets
 CONFIG += console c++17
 CONFIG -= app_bundle
-TEMPLATE = app
 TARGET = TrainingDiary
-SOURCES += main.cpp diary.cpp
+SOURCES += main.cpp console.cpp diary.cpp
 HEADERS += diary.h

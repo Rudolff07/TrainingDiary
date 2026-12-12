@@ -15,6 +15,7 @@ public slots:
     void undo();
 
 signals:
+    void rowReady(const QString &row);
     void message(const QString &text);
     void errorOccurred(const QString &text);
     void changed(int count, qint64 minutes);
