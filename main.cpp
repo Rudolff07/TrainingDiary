@@ -1,3 +1,5 @@
+#include "plan.h"
+#include <QTabWidget>
 #include "interval.h"
 #include "diary.h"
 #include <QFormLayout>
@@ -28,6 +30,8 @@ public:
     Diary diary;
     QPushButton *compact = new QPushButton("Компактный режим");
     QFormLayout *fields = new QFormLayout;
+    QTabWidget *tabs = new QTabWidget;
+    Plan *plan = new Plan(tabs);
     Interval *interval = new Interval(this);
     QVBoxLayout *root = new QVBoxLayout(this);
     QVBoxLayout *left = new QVBoxLayout;
@@ -74,7 +78,17 @@ public:
         columns->setSpacing(22);
         columns->addLayout(left, 4);
         columns->addLayout(right, 5);
-        root->addLayout(columns,1);
+        auto journal = new QWidget;
+        journal->setLayout(columns);
+        tabs->addTab(journal,"Журнал");
+        tabs->addTab(plan,"План тренировки");
+        root->addWidget(tabs,1);
+        connect(plan->use,&QPushButton::clicked,this,[this] {
+            name->setText(plan->view->currentIndex().data().toString());
+            tabs->setCurrentIndex(0);
+            minutes->setFocus();
+            status->setText("Укажите минуты и нажмите «Записать»");
+        });
         left->addWidget(title("Новая запись"));
         name->setPlaceholderText("Название тренировки");
         minutes->setRange(1,1440);
@@ -107,7 +121,13 @@ public:
         auto actions = new QHBoxLayout;
         actions->addWidget(moveCard);
         actions->addWidget(toggle);
-        root->addLayout(actions);
+        auto controls = new QWidget;
+        controls->setLayout(actions);
+        root->addWidget(controls);
+        connect(tabs,&QTabWidget::currentChanged,this,[this,controls](int i) {
+            controls->setVisible(i==0);
+            status->setText(i ? "План хранится до выхода. Выберите упражнение для переноса в журнал." : total);
+        });
         root->addWidget(status);
         makePanel();
         connect(add,&QPushButton::clicked,this,[this] {
@@ -136,7 +156,7 @@ public:
         connect(moveCard,&QPushButton::clicked,this,[this] {
             if (!summary || !panel) return;
             bool outside = summary->parentWidget() == panel;
-            summary->setParent(outside ? static_cast<QWidget*>(this) : panel.data());
+            summary->setParent(outside ? tabs->widget(0) : panel.data());
             if (outside) right->addWidget(summary);
             else panel->layout()->addWidget(summary);
             summary->show();
