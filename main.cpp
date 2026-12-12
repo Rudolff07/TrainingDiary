@@ -1,3 +1,4 @@
+#include "interval.h"
 #include "diary.h"
 #include <QApplication>
 #include <QBoxLayout>
@@ -22,6 +23,7 @@ class Window : public QWidget
 {
 public:
     Diary diary;
+    Interval *interval = new Interval(this);
     QVBoxLayout *root = new QVBoxLayout(this);
     QVBoxLayout *left = new QVBoxLayout;
     QVBoxLayout *right = new QVBoxLayout;
@@ -56,6 +58,7 @@ public:
         auto heading = title("Дневник тренировок");
         heading->setStyleSheet("font-size:26px;font-weight:bold");
         root->addWidget(heading);
+        root->addWidget(interval);
         auto columns = new QHBoxLayout;
         columns->setSpacing(22);
         columns->addLayout(left, 4);
