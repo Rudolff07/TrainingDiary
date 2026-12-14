@@ -12,7 +12,7 @@ Peer::Peer(QObject *parent):QObject(parent){
     connect(&chat,&QUdpSocket::readyRead,this,[this]{read(chat);});
     connect(&discovery,&QUdpSocket::readyRead,this,[this]{read(discovery);});
 }
-Peer::~Peer(){if(chat.isOpen()&&discovery.isOpen())broadcast(packet("bye"));}
+Peer::~Peer(){if(chat.state()==QAbstractSocket::BoundState&&discovery.state()==QAbstractSocket::BoundState)broadcast(packet("bye"));}
 bool Peer::open(quint16 p,const QString &n,QString &error,bool join){
     pending.clear();seen.clear();
     chat.close();discovery.close();name=n.trimmed().left(40);
@@ -41,13 +41,13 @@ void Peer::broadcast(const QByteArray &data){
     for(const auto &host:targets)chat.writeDatagram(data,host,discoveryPort);
 }
 void Peer::announce(){
-    if(chat.isOpen()){broadcast(packet("hello"));emit feedback("[DISCOVERY] объявление отправлено");}
+    if(chat.state()==QAbstractSocket::BoundState){broadcast(packet("hello"));emit feedback("[DISCOVERY] объявление отправлено");}
 }
 void Peer::announceTo(const QHostAddress &host,quint16 p){
-    if(chat.isOpen()) chat.writeDatagram(packet("hello"),host,p);
+    if(chat.state()==QAbstractSocket::BoundState) chat.writeDatagram(packet("hello"),host,p);
 }
 bool Peer::send(const QHostAddress &host,quint16 p,const QString &text,bool ack,QString &error){
-    if(!chat.isOpen()||host.protocol()!=QAbstractSocket::IPv4Protocol||p==0||text.trimmed().isEmpty()){
+    if(chat.state()!=QAbstractSocket::BoundState||host.protocol()!=QAbstractSocket::IPv4Protocol||p==0||text.trimmed().isEmpty()){
         error="Нужны активный сокет, IPv4, порт и непустое сообщение";return false;
     }
     const auto id=QUuid::createUuid().toString(QUuid::WithoutBraces);
