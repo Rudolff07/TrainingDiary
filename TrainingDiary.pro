@@ -18,3 +18,6 @@ HEADERS += projectio.h
 QT += sql
 SOURCES += diarysql.cpp
 HEADERS += diarysql.h
+QT += network
+SOURCES += peer.cpp
+HEADERS += peer.h

@@ -1,3 +1,6 @@
+#include "peer.h"
+#include <QDialog>
+#include <QDialogButtonBox>
 #include "diarysql.h"
 #include "projectio.h"
 #include <QMessageBox>
@@ -38,6 +41,7 @@ class Window : public QWidget
 {
 public:
     Diary diary;
+    Peer trainingPeer;
     DiaryStore store;
     QThread textThread;
     Parser *textParser = new Parser;
@@ -207,6 +211,30 @@ public:
         auto actions = new QHBoxLayout;
         actions->addWidget(moveCard);
         actions->addWidget(toggle);
+        auto *shareWorkout = new QPushButton("Поделиться записью (UDP)",this);
+        actions->addWidget(shareWorkout);
+        connect(&trainingPeer,&Peer::feedback,status,&QLabel::setText);
+        connect(shareWorkout,&QPushButton::clicked,this,[this] {
+            auto *selected=log->currentItem();
+            if(!selected){status->setText("Сначала выберите запись в журнале");return;}
+            const QString row=selected->text();
+            QDialog dialog(this);
+            dialog.setWindowTitle("Поделиться только выбранной записью");
+            QFormLayout form(&dialog);
+            QLabel preview(row); preview.setTextFormat(Qt::PlainText); preview.setWordWrap(true);
+            QLineEdit host("127.0.0.1");
+            QSpinBox port;port.setRange(1,65535);port.setValue(45454);
+            form.addRow("Запись",&preview);form.addRow("IPv4",&host);form.addRow("UDP-порт",&port);
+            QDialogButtonBox buttons(QDialogButtonBox::Ok|QDialogButtonBox::Cancel);
+            form.addRow(&buttons);
+            connect(&buttons,&QDialogButtonBox::accepted,&dialog,&QDialog::accept);
+            connect(&buttons,&QDialogButtonBox::rejected,&dialog,&QDialog::reject);
+            if(dialog.exec()!=QDialog::Accepted)return;
+            QString error;
+            if((trainingPeer.port()==0 && !trainingPeer.open(0,"TrainingDiary",error,false))||
+                 !trainingPeer.send(QHostAddress(host.text().trimmed()),port.value(),row,true,error))
+                status->setText("UDP: "+error);
+        });
         auto controls = new QWidget;
         controls->setLayout(actions);
         root->addWidget(controls);
@@ -309,5 +337,15 @@ int main(int argc, char **argv)
     app.setApplicationName("TrainingDiary");
     Window window;
     window.show();
+    if (app.arguments().contains("--smoke")) {
+        window.diary.add("Тестовая тренировка",42);
+        app.processEvents();
+        const auto result=window.diary.exportRows();
+        const auto path=app.arguments().value(app.arguments().indexOf("--smoke")+1);
+        const bool ok=result.size()==1 && result.front().contains("42") &&
+            (path.isEmpty() || window.grab().save(path));
+        qInfo() << (ok?"TrainingDiary smoke PASS":"TrainingDiary smoke FAIL");
+        return ok?0:1;
+    }
     return app.exec();
 }
