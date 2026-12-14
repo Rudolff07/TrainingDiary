@@ -32,3 +32,30 @@ void Diary::undo()
     total -= entries.takeLast().minutes;
     emit changed(entries.size(), total);
 }
+
+#include <QJsonArray>
+#include <QJsonDocument>
+
+QStringList Diary::exportRows() const
+{
+    QStringList data;
+    for (const auto &w : entries)
+        data << QString::fromUtf8(QJsonDocument(QJsonArray{w.name,w.minutes}).toJson(QJsonDocument::Compact));
+    return data;
+}
+
+bool Diary::importRows(const QStringList &data)
+{
+    QVector<Workout> pending;
+    qint64 sum = 0;
+    for (const auto &line : data) {
+        const auto row = QJsonDocument::fromJson(line.toUtf8()).array();
+        if (row.size()!=2 || !row[0].isString() || row[0].toString().trimmed().isEmpty()
+            || row[1].toInt()<1 || row[1].toInt()>1440) return false;
+        pending.append(Workout{row[0].toString(),row[1].toInt()});
+        sum+=row[1].toInt();
+    }
+    entries=std::move(pending); total=sum;
+    emit changed(entries.size(),total);
+    return true;
+}

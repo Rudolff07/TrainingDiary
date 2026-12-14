@@ -13,3 +13,5 @@ SOURCES += spinner.cpp
 HEADERS += spinner.h
 SOURCES += parser.cpp
 HEADERS += parser.h
+SOURCES += projectio.cpp
+HEADERS += projectio.h

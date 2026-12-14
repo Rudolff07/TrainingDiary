@@ -1,3 +1,5 @@
+#include "projectio.h"
+#include <QMessageBox>
 #include "parser.h"
 #include <QThread>
 #include <QFileDialog>
@@ -95,6 +97,27 @@ public:
         header->addWidget(feedback);
         auto *analyze = new QPushButton("Анализ TXT",this);
         header->addWidget(analyze);
+        auto *saveProject = new QPushButton("Экспорт JSON",this);
+        auto *openProject = new QPushButton("Импорт JSON",this);
+        header->addWidget(saveProject); header->addWidget(openProject);
+        connect(saveProject,&QPushButton::clicked,this,[this] {
+            auto path=QFileDialog::getSaveFileName(this,"Сохранить дневник","training.json","JSON (*.json)");
+            if(path.isEmpty())return;
+            QString error;
+            if(ProjectIO::save(path,diary.exportRows(),ProjectIO::Json,error))
+                status->setText("Дневник сохранён в JSON");
+            else QMessageBox::warning(this,"Ошибка сохранения",error);
+        });
+        connect(openProject,&QPushButton::clicked,this,[this] {
+            const auto path=QFileDialog::getOpenFileName(this,"Открыть дневник",QString(),"JSON (*.json)");
+            if(path.isEmpty())return;
+            if(QMessageBox::question(this,"Импорт","Заменить текущий журнал данными из JSON?",
+                   QMessageBox::Yes|QMessageBox::No,QMessageBox::No)!=QMessageBox::Yes) return;
+            QString error; QStringList rows;
+            if(!ProjectIO::load(path,rows,ProjectIO::Json,error)||!diary.importRows(rows))
+                QMessageBox::warning(this,"Ошибка импорта",error.isEmpty()?QString("Некорректные записи"):error);
+            else status->setText("Журнал загружен из JSON");
+        });
         textParser->moveToThread(&textThread);
         connect(&textThread,&QThread::finished,textParser,&QObject::deleteLater);
         connect(analyze,&QPushButton::clicked,this,[this,analyze] {

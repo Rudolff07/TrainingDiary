@@ -2,12 +2,16 @@
 #include <QObject>
 #include <QVector>
 #include <QString>
+#include <QPair>
+#include <QStringList>
 
 class Diary : public QObject
 {
     Q_OBJECT
 public:
     using QObject::QObject;
+    QStringList exportRows() const;
+    bool importRows(const QStringList &data);
 
 public slots:
     void add(const QString &name, int minutes);
