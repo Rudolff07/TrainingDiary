@@ -1,3 +1,4 @@
+#include "diarysql.h"
 #include "projectio.h"
 #include <QMessageBox>
 #include "parser.h"
@@ -37,6 +38,7 @@ class Window : public QWidget
 {
 public:
     Diary diary;
+    DiaryStore store;
     QThread textThread;
     Parser *textParser = new Parser;
     QPushButton *compact = new QPushButton("Компактный режим");
@@ -261,6 +263,15 @@ public:
             toggle->setText("Вернуть панель");
             moveCard->setEnabled(false);
         });
+        QStringList restored; QString loadError;
+        if (store.open(loadError) && store.read(restored,loadError) && diary.importRows(restored)) {
+            connect(&diary,&Diary::changed,this,[this] {
+                QString error;
+                if(!store.write(diary.exportRows(),error)) status->setText("SQLite: "+error);
+                else status->setText("Журнал сохранён в SQLite");
+            });
+            status->setText("Журнал готов. Данные хранятся в SQLite.");
+        } else status->setText("SQLite недоступна: "+(loadError.isEmpty()?QString("Некорректные данные"):loadError));
     }
 
 protected:
@@ -294,6 +305,8 @@ int main(int argc, char **argv)
     if (argc > 1 && QString::fromLocal8Bit(argv[1]) == "--console")
         return runConsole(argc,argv);
     QApplication app(argc,argv);
+    app.setOrganizationName("QtCourse");
+    app.setApplicationName("TrainingDiary");
     Window window;
     window.show();
     return app.exec();

@@ -15,3 +15,6 @@ SOURCES += parser.cpp
 HEADERS += parser.h
 SOURCES += projectio.cpp
 HEADERS += projectio.h
+QT += sql
+SOURCES += diarysql.cpp
+HEADERS += diarysql.h
