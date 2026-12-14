@@ -1,3 +1,4 @@
+#include "digitfilter.h"
 #include "chart.h"
 #include "plan.h"
 #include <QTabWidget>
@@ -99,6 +100,12 @@ public:
         minutes->setRange(1,1440);
         minutes->setSuffix(" мин");
         minutes->setValue(30);
+        auto *numberFilter = new DigitFilter(minutes);
+        if (auto *minuteEditor = minutes->findChild<QLineEdit *>())
+            minuteEditor->installEventFilter(numberFilter);
+        connect(numberFilter, &DigitFilter::blocked, status, [this](const QString &reason) {
+            status->setText("Поле времени: " + reason);
+        });
         add->setObjectName("primary");
         fields->setContentsMargins(0,0,0,0);
         fields->setFieldGrowthPolicy(QFormLayout::ExpandingFieldsGrow);

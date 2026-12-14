@@ -7,3 +7,5 @@ HEADERS += diary.h
 HEADERS += interval.h
 HEADERS += plan.h
 HEADERS += chart.h
+SOURCES += digitfilter.cpp
+HEADERS += digitfilter.h
