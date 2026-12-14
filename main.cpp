@@ -1,3 +1,5 @@
+#include "spinner.h"
+#include <QTimer>
 #include "digitfilter.h"
 #include "chart.h"
 #include "plan.h"
@@ -75,6 +77,21 @@ public:
         compact->setCheckable(true);
         compact->setSizePolicy(QSizePolicy::Fixed,QSizePolicy::Fixed);
         header->addWidget(compact);
+        auto *feedback = new Spinner(this);
+        feedback->setFixedSize(72,72);
+        feedback->hide();
+        header->addWidget(feedback);
+        auto *feedbackTimer = new QTimer(feedback);
+        feedbackTimer->setSingleShot(true);
+        connect(&diary, &Diary::changed, feedback, [feedback,feedbackTimer] {
+            feedback->show();
+            feedback->start();
+            feedbackTimer->start(850);
+        });
+        connect(feedbackTimer, &QTimer::timeout, feedback, [feedback] {
+            feedback->stop();
+            feedback->hide();
+        });
         root->addLayout(header);
         root->addWidget(interval);
         auto columns = new QHBoxLayout;

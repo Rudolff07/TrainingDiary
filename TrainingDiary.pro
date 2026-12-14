@@ -9,3 +9,5 @@ HEADERS += plan.h
 HEADERS += chart.h
 SOURCES += digitfilter.cpp
 HEADERS += digitfilter.h
+SOURCES += spinner.cpp
+HEADERS += spinner.h
