@@ -1,3 +1,6 @@
+#include "parser.h"
+#include <QThread>
+#include <QFileDialog>
 #include "spinner.h"
 #include <QTimer>
 #include "digitfilter.h"
@@ -32,6 +35,8 @@ class Window : public QWidget
 {
 public:
     Diary diary;
+    QThread textThread;
+    Parser *textParser = new Parser;
     QPushButton *compact = new QPushButton("Компактный режим");
     QFormLayout *fields = new QFormLayout;
     QTabWidget *tabs = new QTabWidget;
@@ -52,6 +57,13 @@ public:
     QPointer<QFrame> panel;
     QPointer<QLabel> summary;
     QString total = "Тренировок: 0   ·   0 мин";
+
+    ~Window() override {
+        textParser->requestCancel();
+        textThread.requestInterruption();
+        textThread.quit();
+        textThread.wait();
+    }
 
     Window()
     {
@@ -81,6 +93,26 @@ public:
         feedback->setFixedSize(72,72);
         feedback->hide();
         header->addWidget(feedback);
+        auto *analyze = new QPushButton("Анализ TXT",this);
+        header->addWidget(analyze);
+        textParser->moveToThread(&textThread);
+        connect(&textThread,&QThread::finished,textParser,&QObject::deleteLater);
+        connect(analyze,&QPushButton::clicked,this,[this,analyze] {
+            auto path = QFileDialog::getOpenFileName(this,"Текстовый журнал",QString(),"Текст (*.txt);;Все файлы (*)");
+            if (path.isEmpty()) return;
+            analyze->setEnabled(false);
+            textParser->arm();
+            QMetaObject::invokeMethod(textParser,[parser=textParser,path]{parser->run(path);},Qt::QueuedConnection);
+        });
+        connect(textParser,&Parser::progress,this,[this](int percent) {
+            status->setText(QString("Анализ внешнего журнала: %1%").arg(percent));
+        });
+        connect(textParser,&Parser::finished,this,[this,analyze](qint64 count,bool stopped,const QString &error) {
+            analyze->setEnabled(true);
+            status->setText(!error.isEmpty()?error:stopped?QString("Анализ отменён"):
+                QString("Слов в файле: %1. %2").arg(count).arg(textParser->snapshot().value(0)));
+        });
+        textThread.start();
         auto *feedbackTimer = new QTimer(feedback);
         feedbackTimer->setSingleShot(true);
         connect(&diary, &Diary::changed, feedback, [feedback,feedbackTimer] {

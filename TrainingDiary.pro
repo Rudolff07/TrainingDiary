@@ -11,3 +11,5 @@ SOURCES += digitfilter.cpp
 HEADERS += digitfilter.h
 SOURCES += spinner.cpp
 HEADERS += spinner.h
+SOURCES += parser.cpp
+HEADERS += parser.h
