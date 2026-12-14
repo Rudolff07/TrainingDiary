@@ -7,10 +7,10 @@ DiaryStore::DiaryStore() : db(QSqlDatabase::addDatabase("QSQLITE","training-diar
 DiaryStore::~DiaryStore() {
     db.close(); db=QSqlDatabase(); QSqlDatabase::removeDatabase("training-diary");
 }
-bool DiaryStore::open(QString &error){
+bool DiaryStore::open(QString &error, bool inMemory){
     const auto path=QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
-    if(!QDir().mkpath(path)){error="Не удалось создать каталог дневника";return false;}
-    db.setDatabaseName(QDir(path).filePath("diary.sqlite"));
+    if(!inMemory && !QDir().mkpath(path)){error="Не удалось создать каталог дневника";return false;}
+    db.setDatabaseName(inMemory ? QString(":memory:") : QDir(path).filePath("diary.sqlite"));
     if(!db.open()){error=db.lastError().text();return false;}
     QSqlQuery q(db);
     if(!q.exec("CREATE TABLE IF NOT EXISTS workouts (position INTEGER PRIMARY KEY, entry TEXT NOT NULL)")){

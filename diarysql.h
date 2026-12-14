@@ -5,7 +5,7 @@ class DiaryStore {
 public:
     DiaryStore();
     ~DiaryStore();
-    bool open(QString &error);
+    bool open(QString &error, bool inMemory=false);
     bool write(const QStringList &rows,QString &error);
     bool read(QStringList &rows,QString &error);
 private:

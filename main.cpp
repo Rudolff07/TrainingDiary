@@ -73,7 +73,7 @@ public:
         textThread.wait();
     }
 
-    Window()
+    explicit Window(bool smoke=false)
     {
         setWindowTitle("Дневник тренировок");
         resize(820, 520);
@@ -292,7 +292,7 @@ public:
             moveCard->setEnabled(false);
         });
         QStringList restored; QString loadError;
-        if (store.open(loadError) && store.read(restored,loadError) && diary.importRows(restored)) {
+        if (store.open(loadError,smoke) && store.read(restored,loadError) && diary.importRows(restored)) {
             connect(&diary,&Diary::changed,this,[this] {
                 QString error;
                 if(!store.write(diary.exportRows(),error)) status->setText("SQLite: "+error);
@@ -335,9 +335,10 @@ int main(int argc, char **argv)
     QApplication app(argc,argv);
     app.setOrganizationName("QtCourse");
     app.setApplicationName("TrainingDiary");
-    Window window;
+    const bool smoke=app.arguments().contains("--smoke");
+    Window window(smoke);
     window.show();
-    if (app.arguments().contains("--smoke")) {
+    if (smoke) {
         window.diary.add("Тестовая тренировка",42);
         app.processEvents();
         const auto result=window.diary.exportRows();
