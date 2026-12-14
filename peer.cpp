@@ -1,4 +1,5 @@
 #include "peer.h"
+#include <QNetworkProxy>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QNetworkDatagram>
@@ -6,6 +7,8 @@
 #include <QTimer>
 
 Peer::Peer(QObject *parent):QObject(parent){
+    chat.setProxy(QNetworkProxy::NoProxy);
+    discovery.setProxy(QNetworkProxy::NoProxy);
     connect(&chat,&QUdpSocket::readyRead,this,[this]{read(chat);});
     connect(&discovery,&QUdpSocket::readyRead,this,[this]{read(discovery);});
 }
