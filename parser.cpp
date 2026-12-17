@@ -21,7 +21,6 @@ QStringList Parser::snapshot() const {
 }
 void Parser::run(const QString &path) {
     { QMutexLocker hold(&lock); counts.clear(); }
-    qInfo() << "[WORKER] parse" << QThread::currentThread();
     QFileInfo info(path); QFile file(path);
     if (!info.isFile() || !file.open(QIODevice::ReadOnly)) {
         emit finished(0,false,info.isFile()?file.errorString():tr("Путь не указывает на файл")); return;
@@ -39,7 +38,7 @@ void Parser::run(const QString &path) {
         const auto bytes=file.readLine();
         if (bytes.isEmpty() && file.error()!=QFileDevice::NoError) break;
         auto found=words.globalMatch(QString::fromUtf8(bytes).toCaseFolded());
-        while (found.hasNext()) { ++batch[found.next().captured()]; ++total; }
+        while (found.hasNext() && !cancel.load() && !QThread::currentThread()->isInterruptionRequested()) { ++batch[found.next().captured()]; ++total; }
         if (++lines%256==0) flush();
         const int percent=int(qMin<qint64>(99,file.pos()*100/qMax<qint64>(1,info.size())));
         if (percent!=last) { last=percent; emit progress(percent); }
