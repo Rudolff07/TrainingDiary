@@ -63,7 +63,7 @@ jobs:
           set -euo pipefail
           apt-get update
           apt-get install -y --no-install-recommends libstdc++6 libgcc-s1 libatomic1 \
-            libgl1 libegl1 libglib2.0-0t64 libdbus-1-3 libfontconfig1 libfreetype6 fonts-dejavu-core \
+            libgl1 libopengl0 libegl1 libglib2.0-0t64 libdbus-1-3 libfontconfig1 libfreetype6 fonts-dejavu-core \
             libx11-xcb1 libxcb1 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
             libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-sync1 libxcb-xfixes0 \
             libxcb-xinerama0 libxcb-xkb1 libxkbcommon-x11-0 libxkbcommon0 \
