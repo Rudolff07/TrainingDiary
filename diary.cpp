@@ -2,8 +2,8 @@
 
 void Diary::add(const QString &name, int minutes)
 {
-    if (name.trimmed().isEmpty() || minutes <= 0) {
-        emit errorOccurred("Укажите название и целое число минут больше нуля.");
+    if (name.trimmed().isEmpty() || name.trimmed().size()>120 || minutes < 1 || minutes > 1440) {
+        emit errorOccurred("Укажите название и целое число минут от 1 до 1440.");
         return;
     }
     entries.append(Workout{name.trimmed(), minutes});
@@ -50,7 +50,7 @@ bool Diary::importRows(const QStringList &data)
     qint64 sum = 0;
     for (const auto &line : data) {
         const auto row = QJsonDocument::fromJson(line.toUtf8()).array();
-        if (row.size()!=2 || !row[0].isString() || row[0].toString().trimmed().isEmpty()
+        if (row.size()!=2 || !row[0].isString() || row[0].toString().trimmed().isEmpty() || row[0].toString().trimmed().size()>120
             || row[1].toInt()<1 || row[1].toInt()>1440) return false;
         pending.append(Workout{row[0].toString(),row[1].toInt()});
         sum+=row[1].toInt();

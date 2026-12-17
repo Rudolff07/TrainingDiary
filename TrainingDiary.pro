@@ -21,3 +21,5 @@ HEADERS += diarysql.h
 QT += network
 SOURCES += peer.cpp
 HEADERS += peer.h
+SOURCES += archiveio.cpp weather.cpp udppanel.cpp diarysupport.cpp diaryplatform.cpp
+HEADERS += archiveio.h weather.h udppanel.h traininganimations.h sqlpanel.h filepanel.h diarysupport.h diaryplatform.h

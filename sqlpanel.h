@@ -43,7 +43,7 @@ public:
         auto *hint=new QLabel("Двойной щелчок редактирует ячейку. Добавление — во вкладке «Журнал».",this);
         hint->setWordWrap(true);layout->addWidget(hint);
         connect(search,&QLineEdit::textChanged,this,[this](QString text){
-            text.replace(''',"''");
+            text.replace(QChar(39), "''");
             model->setFilter(text.isEmpty()?QString():QString("instr(name, '%1') > 0").arg(text));
         });
         connect(apply,&QPushButton::clicked,this,[this]{commit();});
