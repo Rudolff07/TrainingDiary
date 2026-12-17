@@ -23,6 +23,11 @@ if ($LASTEXITCODE -ne 0) { throw "windeployqt exited with code $LASTEXITCODE" }
     New-Item (Split-Path $toPackage -Parent) -ItemType Directory -Force | Out-Null
     Copy-Item $fromSDK $toPackage -Force
 }
+$tlsPlugin = Join-Path $QtDir 'plugins/tls/qschannelbackend.dll'
+if (Test-Path $tlsPlugin -PathType Leaf) {
+    New-Item (Join-Path $Out 'tls') -ItemType Directory -Force | Out-Null
+    Copy-Item $tlsPlugin (Join-Path $Out 'tls/qschannelbackend.dll') -Force
+}
 Set-Content (Join-Path $Out 'qt.conf') "[Paths]`nPrefix=.`nPlugins=." -Encoding ascii
 @('Qt6Core.dll', 'Qt6Gui.dll', 'Qt6Widgets.dll', 'Qt6Sql.dll', 'Qt6Network.dll',
   'platforms/qwindows.dll', 'platforms/qoffscreen.dll', 'sqldrivers/qsqlite.dll') | ForEach-Object {

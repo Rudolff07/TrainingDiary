@@ -67,7 +67,7 @@ jobs:
             libx11-xcb1 libxcb1 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
             libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-sync1 libxcb-xfixes0 \
             libxcb-xinerama0 libxcb-xkb1 libxkbcommon-x11-0 libxkbcommon0 \
-            libzstd1 libkrb5-3 libice6 libsm6 xvfb xauth
+            libzstd1 libkrb5-3 libgssapi-krb5-2 libssl3t64 ca-certificates libice6 libsm6 xvfb xauth
           if ldconfig -p | grep 'libQt6'; then
             echo "Package verification image must not supply system Qt libraries."; exit 1
           fi
