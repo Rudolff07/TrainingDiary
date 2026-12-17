@@ -7,6 +7,8 @@
 #include <QMutex>
 #include <QMutexLocker>
 #include <QStandardPaths>
+#include <QtLogging>
+#include <cstdio>
 
 namespace DiarySupport {
 namespace {
@@ -36,23 +38,39 @@ QString logPath()
     return folder.isEmpty() ? QString() : QDir(folder).filePath(QStringLiteral("log.txt"));
 }
 
-bool log(Event event)
+namespace {
+bool append(const QByteArray &level,const QByteArray &message)
 {
     static QMutex mutex;
     const QMutexLocker lock(&mutex);
-    const QString pathname = logPath();
-    if (pathname.isEmpty() || !QDir().mkpath(QFileInfo(pathname).absolutePath()))
-        return false;
+    const auto pathname=logPath();
+    if(pathname.isEmpty() || !QDir().mkpath(QFileInfo(pathname).absolutePath()))return false;
     QFile file(pathname);
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Append))
-        return false;
-
-    const LogEntry entry = describe(event);
-    const QByteArray line = QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs).toUtf8()
-        + " [" + entry.level + "] " + entry.description + '\n';
-    return file.write(line) == line.size() && file.flush();
+    if(!file.open(QIODevice::WriteOnly|QIODevice::Append))return false;
+    const QByteArray line=QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs).toUtf8()
+        + " [" + level + "] " + message + '\n';
+    return file.write(line)==line.size() && file.flush();
 }
-
+void qtHandler(QtMsgType type,const QMessageLogContext &,const QString &message){
+    const char *level="DEBUG";
+    switch(type){
+        case QtInfoMsg:level="INFO";break;
+        case QtWarningMsg:level="WARN";break;
+        case QtCriticalMsg:level="ERROR";break;
+        case QtFatalMsg:level="FATAL";break;
+        case QtDebugMsg:break;
+    }
+    auto data=message.toUtf8();
+    data.replace("\r","\\r");data.replace("\n","\\n");
+    append(level,data);
+    std::fprintf(stderr,"[%s] %s\n",level,data.constData());
+}
+}
+void installQtLogger(){qInstallMessageHandler(qtHandler);}
+bool log(Event event) {
+    const auto entry=describe(event);
+    return append(entry.level,entry.description);
+}
 Validation validateWorkout(const QString &name, int minutes)
 {
     if (name.trimmed().isEmpty())
