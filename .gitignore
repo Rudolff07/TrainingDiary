@@ -18,3 +18,8 @@ ui_*
 *.dylib
 .DS_Store
 Thumbs.db
+/build-*/
+/dist/
+CMakeUserPresets.json
+log.txt
+diary.sqlite
